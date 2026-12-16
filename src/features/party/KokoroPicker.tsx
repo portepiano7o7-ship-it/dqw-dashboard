@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useAllTags, useKokoro } from '../../db/hooks'
-import type { Color } from '../../db/types'
+import type { SlotColor } from '../../db/types'
 import { ColorDots, Sheet } from '../../components/ui'
 import { candidates, isColorMatch } from '../../lib/partyRules'
 
@@ -10,7 +10,7 @@ export function KokoroPicker({
   onPick,
   onClose,
 }: {
-  slotColor: Color | null
+  slotColor: SlotColor | null
   usedCount: Map<string, number>
   onPick: (id: string | null) => void
   onClose: () => void

@@ -1,10 +1,14 @@
-import type { Color, Kokoro, Party } from '../db/types'
+import { slotParts, type Color, type Kokoro, type Party, type SlotColor } from '../db/types'
 
-/** スロット色とこころの色が一致するか（虹スロット・虹こころは常に一致） */
-export function isColorMatch(slot: Color | null, colors: Color[]): boolean {
+/**
+ * スロット色とこころの色が一致するか
+ * - 虹スロット・虹こころは常に一致
+ * - 混合色スロット（例: 赤/黄）はどちらかの色を含むこころで一致
+ */
+export function isColorMatch(slot: SlotColor | null, colors: Color[]): boolean {
   if (slot === null) return false
-  if (slot === '虹') return true
-  return colors.includes(slot) || colors.includes('虹')
+  if (slot === '虹' || colors.includes('虹')) return true
+  return slotParts(slot).some((p) => (colors as string[]).includes(p))
 }
 
 export function memberCost(kokoroIds: (string | null)[], kokoroMap: Map<string, Kokoro>): number {
@@ -32,7 +36,7 @@ export function findOveruse(party: Pick<Party, 'members'>, kokoroMap: Map<string
 }
 
 export interface CandidateFilter {
-  slotColor: Color | null
+  slotColor: SlotColor | null
   matchOnly: boolean
   tag: string | null
   query: string

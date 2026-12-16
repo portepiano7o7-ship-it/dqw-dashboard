@@ -20,6 +20,19 @@ export interface Kokoro {
   updatedAt: number
 }
 
+/** 上級職・特級職のみにある混合色・特殊色スロット（どちらかの色のこころで一致） */
+export const MIXED_SLOT_COLORS = [
+  '赤/黄', '紫/緑', '赤/青', '黄/紫', '黄/緑', '青/緑', '黄/青', '青/紫', '赤/紫', '赤/黒', '赤/白', '青/白', '黄/黒',
+] as const
+export type SlotColor = Color | (typeof MIXED_SLOT_COLORS)[number]
+
+/** スロット色の構成色（黒・白は特殊色） */
+export type ColorPart = Color | '黒' | '白'
+export const slotParts = (c: SlotColor): ColorPart[] => c.split('/') as ColorPart[]
+
+/** 職業区分で選べるスロット色（基本職は単色と虹のみ） */
+export const slotColorOptions = (tier: Tier): readonly SlotColor[] => (tier === '基本' ? COLORS : [...COLORS, ...MIXED_SLOT_COLORS])
+
 /** 基本職はスロット3つ、上級職・特級職は4つ */
 export const slotCount = (tier: Tier): number => (tier === '基本' ? 3 : 4)
 
@@ -35,7 +48,7 @@ export interface Job {
   name: string
   tier: Tier
   /** こころスロットの色（基本職3つ・上級/特級職4つ）。未設定は null */
-  slotColors: (Color | null)[]
+  slotColors: (SlotColor | null)[]
   memo: string
   order: number
 }

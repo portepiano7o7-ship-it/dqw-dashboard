@@ -1,25 +1,47 @@
 import { useEffect, type ReactNode } from 'react'
-import type { Color } from '../db/types'
+import { COLORS, slotParts, type ColorPart, type SlotColor } from '../db/types'
 
-const COLOR_CLASS: Record<Color, string> = { 黄: 'c-yellow', 赤: 'c-red', 青: 'c-blue', 紫: 'c-purple', 緑: 'c-green', 虹: 'c-rainbow' }
+const COLOR_HEX: Record<Exclude<ColorPart, '虹'>, string> = {
+  黄: '#f2c230', 赤: '#e0473a', 青: '#3f7fe0', 紫: '#9a52d6', 緑: '#3dae5c', 黒: '#2a2a2e', 白: '#f7f7f4',
+}
 
-export function ColorDots({ colors }: { colors: (Color | null)[] }) {
+/** 色の丸。混合色は斜めに塗り分ける */
+export function Dot({ color }: { color: SlotColor | null }) {
+  if (color === null) return <span className="dot c-none" title="未設定" />
+  if (color === '虹') return <span className="dot c-rainbow" title="虹" />
+  const parts = slotParts(color) as Exclude<ColorPart, '虹'>[]
+  const background =
+    parts.length === 1 ? COLOR_HEX[parts[0]] : `linear-gradient(135deg, ${COLOR_HEX[parts[0]]} 50%, ${COLOR_HEX[parts[1]]} 50%)`
+  return <span className="dot" style={{ background }} title={color} />
+}
+
+export function ColorDots({ colors }: { colors: (SlotColor | null)[] }) {
   return (
     <span className="dots">
       {colors.map((c, i) => (
-        <span key={i} className={`dot ${c ? COLOR_CLASS[c] : 'c-none'}`} title={c ?? '未設定'} />
+        <Dot key={i} color={c} />
       ))}
     </span>
   )
 }
 
-export function ColorPicker({ value, onChange, allowNull }: { value: Color | null; onChange: (c: Color | null) => void; allowNull?: boolean }) {
-  const opts: (Color | null)[] = allowNull ? [null, '黄', '赤', '青', '紫', '緑', '虹'] : ['黄', '赤', '青', '紫', '緑', '虹']
+export function ColorPicker<T extends SlotColor>({
+  value,
+  onChange,
+  allowNull,
+  options = COLORS as readonly SlotColor[] as readonly T[],
+}: {
+  value: T | null
+  onChange: (c: T | null) => void
+  allowNull?: boolean
+  options?: readonly T[]
+}) {
+  const opts: (T | null)[] = allowNull ? [null, ...options] : [...options]
   return (
     <div className="seg">
       {opts.map((c) => (
         <button type="button" key={c ?? 'none'} className={`seg-btn ${value === c ? 'on' : ''}`} onClick={() => onChange(c)}>
-          <span className={`dot ${c ? COLOR_CLASS[c] : 'c-none'}`} />
+          <Dot color={c} />
           {c ?? '—'}
         </button>
       ))}

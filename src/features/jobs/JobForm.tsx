@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { db, updateJobLevel } from '../../db/db'
 import { fitSlots } from '../../db/migrate'
-import { TIERS, type Character, type Job, type JobLevel } from '../../db/types'
+import { slotColorOptions, TIERS, type Character, type Job, type JobLevel } from '../../db/types'
 import { ColorPicker, Field, Segmented, Sheet } from '../../components/ui'
 import { newId } from '../../lib/id'
 
@@ -63,11 +63,15 @@ export function JobForm({
         <input value={j.name} onChange={(e) => set({ name: e.target.value })} />
       </Field>
       <Field label="区分（基本職はスロット3つ、上級・特級職は4つ）">
-        <Segmented options={TIERS} value={j.tier} onChange={(tier) => set({ tier, slotColors: fitSlots(j.slotColors, tier, null) })} />
+        <Segmented options={TIERS} value={j.tier} onChange={(tier) => {
+            // 基本職に変えた場合、選べない混合色は未設定に戻す
+            const allowed = slotColorOptions(tier)
+            set({ tier, slotColors: fitSlots(j.slotColors, tier, null).map((c) => (c && allowed.includes(c) ? c : null)) })
+          }} />
       </Field>
       {j.slotColors.map((c, i) => (
         <Field key={i} label={`スロット${i + 1}の色`}>
-          <ColorPicker allowNull value={c} onChange={(v) => set({ slotColors: j.slotColors.map((x, k) => (k === i ? v : x)) })} />
+          <ColorPicker allowNull options={slotColorOptions(j.tier)} value={c} onChange={(v) => set({ slotColors: j.slotColors.map((x, k) => (k === i ? v : x)) })} />
         </Field>
       ))}
       <Field label="メモ">

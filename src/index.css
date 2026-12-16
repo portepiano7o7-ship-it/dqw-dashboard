@@ -175,3 +175,4 @@ code { background: var(--line); padding: 1px 4px; border-radius: 4px; font-size:
 .form-section { font-size: 0.9rem; margin: 4px 0 10px; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
 .form-section ~ .form-section { margin-top: 18px; }
 .member-char { font-weight: 700; font-size: 0.9rem; margin-bottom: 6px; }
+.seg-btn .dot { flex-shrink: 0; }

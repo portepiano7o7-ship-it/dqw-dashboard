@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { db } from '../../db/db'
 import { useAllTags } from '../../db/hooks'
-import { GRADES, type Color, type Kokoro } from '../../db/types'
+import { GRADES, type Kokoro } from '../../db/types'
 import { ColorPicker, Field, Segmented, Sheet, TagInput } from '../../components/ui'
 import { newId } from '../../lib/id'
 
@@ -37,7 +37,7 @@ export function KokoroForm({ initial, onClose }: { initial?: Kokoro; onClose: ()
         <Segmented options={GRADES} value={k.grade} onChange={(grade) => set({ grade })} />
       </Field>
       <Field label="色">
-        <ColorPicker value={k.colors[0]} onChange={(c) => set({ colors: [c as Color, ...(second && second !== c ? [second] : [])] })} />
+        <ColorPicker value={k.colors[0]} onChange={(c) => set({ colors: [c!, ...(second && second !== c ? [second] : [])] })} />
       </Field>
       <Field label="2色目（2色こころのみ）">
         <ColorPicker allowNull value={second} onChange={(c) => set({ colors: c && c !== k.colors[0] ? [k.colors[0], c] : [k.colors[0]] })} />

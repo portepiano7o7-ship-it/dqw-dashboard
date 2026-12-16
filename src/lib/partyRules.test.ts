@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Kokoro } from '../db/types'
+import { slotColorOptions, type Kokoro } from '../db/types'
 import { candidates, costOver, findOveruse, isColorMatch, memberCost } from './partyRules'
 
 const k = (id: string, over: Partial<Kokoro> = {}): Kokoro => ({
@@ -13,6 +13,20 @@ describe('isColorMatch', () => {
     expect(isColorMatch('虹', ['青'])).toBe(true)
     expect(isColorMatch('紫', ['黄', '紫'])).toBe(true)
     expect(isColorMatch(null, ['黄'])).toBe(false)
+  })
+  it('混合色・特殊色スロット', () => {
+    expect(isColorMatch('赤/黄', ['赤'])).toBe(true)
+    expect(isColorMatch('赤/黄', ['黄'])).toBe(true)
+    expect(isColorMatch('赤/黄', ['青'])).toBe(false)
+    expect(isColorMatch('赤/黒', ['赤'])).toBe(true)
+    expect(isColorMatch('青/白', ['緑'])).toBe(false)
+    expect(isColorMatch('紫/緑', ['青', '緑'])).toBe(true)
+    expect(isColorMatch('黄/黒', ['虹'])).toBe(true)
+  })
+  it('基本職は単色と虹のみ、上級・特級は混合色も選べる', () => {
+    expect(slotColorOptions('基本')).toEqual(['黄', '赤', '青', '紫', '緑', '虹'])
+    expect(slotColorOptions('上級')).toHaveLength(19)
+    expect(slotColorOptions('特級')).toContain('赤/黒')
   })
 })
 
