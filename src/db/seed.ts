@@ -1,7 +1,7 @@
-import type { Job, Tier } from './types'
+import { slotCount, type Character, type Job, type Tier } from './types'
 import { newId } from '../lib/id'
 
-// 初期プリセット。ゲーム側の追加・変更に合わせて設定画面で編集してください。
+// 初期プリセット。ゲーム側の追加・変更に合わせて職業タブで編集してください。
 // スロット色は未設定（null）なので、各職業の画面で設定してください。
 const PRESET: [string, Tier][] = [
   ['戦士', '基本'],
@@ -29,11 +29,12 @@ export function presetJobs(): Job[] {
     id: newId(),
     name,
     tier,
-    level: 1,
-    targetLevel: null,
-    slotColors: [null, null, null, null],
-    costLimit: null,
+    slotColors: Array.from({ length: slotCount(tier) }, () => null),
     memo: '',
     order: i,
   }))
+}
+
+export function presetCharacters(): Character[] {
+  return [1, 2, 3, 4].map((n, i) => ({ id: newId(), name: `キャラ${n}`, order: i }))
 }

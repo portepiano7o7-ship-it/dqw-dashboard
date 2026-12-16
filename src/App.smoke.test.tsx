@@ -3,7 +3,7 @@ import 'fake-indexeddb/auto'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import App from './App'
-import { db } from './db/db'
+import { db, updateJobLevel } from './db/db'
 
 afterEach(cleanup)
 const flush = () => act(() => new Promise((r) => setTimeout(r, 50)))
@@ -23,20 +23,33 @@ describe('App smoke', () => {
     }
   })
 
-  it('編成でこころを選んでコスト表示', async () => {
-    const job = (await db.jobs.toArray())[0]
-    await db.jobs.update(job.id, { slotColors: ['黄', '赤', '青', '虹'], costLimit: 50 })
+  it('編成: キャラ別コスト上限・基本職は3スロット', async () => {
+    const jobs = await db.jobs.toArray()
+    const basic = jobs.find((j) => j.tier === '基本')!
+    const upper = jobs.find((j) => j.tier === '上級')!
+    expect(basic.slotColors).toHaveLength(3)
+    expect(upper.slotColors).toHaveLength(4)
+    const [c1] = await db.characters.orderBy('order').toArray()
+    await db.jobs.update(basic.id, { slotColors: ['黄', '赤', '青'] })
+    await updateJobLevel(c1.id, basic.id, { level: 50, costLimit: 50 })
     location.hash = 'party'
     render(<App />)
     await flush()
     fireEvent.click(screen.getByText('＋新規'))
     await flush()
-    fireEvent.change(screen.getAllByRole('combobox')[0], { target: { value: job.id } })
+    expect(screen.getByText('キャラ1')).toBeTruthy()
+    fireEvent.change(screen.getAllByRole('combobox')[0], { target: { value: basic.id } })
     await flush()
+    expect(screen.getAllByRole('combobox')[0].textContent).toContain(`${basic.name}（Lv50）`)
+    expect(screen.getAllByText('＋')).toHaveLength(3)
     fireEvent.click(screen.getAllByText('＋')[0])
     await flush()
     fireEvent.click(screen.getByText('キラーマシン'))
     await flush()
     expect(screen.getByText(/コスト 56 \/ 50/)).toBeTruthy()
+    // キャラ2は同じ職業でもコスト上限なし
+    fireEvent.change(screen.getAllByRole('combobox')[1], { target: { value: basic.id } })
+    await flush()
+    expect(screen.getAllByRole('combobox')[1].textContent).toContain(`${basic.name}（Lv1）`)
   })
 })

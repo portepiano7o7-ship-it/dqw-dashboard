@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { db } from './db'
-import type { Kokoro } from './types'
+import { db, defaultLevel } from './db'
+import type { JobLevel, Kokoro } from './types'
 
 export function useKokoro(): Kokoro[] | undefined {
   return useLiveQuery(() => db.kokoro.toArray(), [])
@@ -8,6 +8,20 @@ export function useKokoro(): Kokoro[] | undefined {
 
 export function useJobs() {
   return useLiveQuery(() => db.jobs.orderBy('order').toArray(), [])
+}
+
+export function useCharacters() {
+  return useLiveQuery(() => db.characters.orderBy('order').toArray(), [])
+}
+
+/** `${characterId}|${jobId}` → JobLevel。行がなければ getLevel が Lv1 を返す */
+export function useJobLevels() {
+  const rows = useLiveQuery(() => db.jobLevels.toArray(), [])
+  const map = new Map((rows ?? []).map((r) => [`${r.characterId}|${r.jobId}`, r]))
+  return {
+    loaded: rows !== undefined,
+    get: (characterId: string, jobId: string): JobLevel => map.get(`${characterId}|${jobId}`) ?? defaultLevel(characterId, jobId),
+  }
 }
 
 export function useAllTags(): string[] {

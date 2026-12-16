@@ -1,12 +1,15 @@
 import { db, setMeta } from '../db/db'
-import type { GameEvent, Job, Kokoro, Party, TaskCheck } from '../db/types'
+import { migrateJobsV1, type JobV1 } from '../db/migrate'
+import type { Character, GameEvent, Job, JobLevel, Kokoro, Party, TaskCheck } from '../db/types'
 
 export const BACKUP_APP = 'dqw-dashboard'
-export const BACKUP_VERSION = 1
+export const BACKUP_VERSION = 2
 
 export interface BackupData {
   kokoro: Kokoro[]
+  characters: Character[]
   jobs: Job[]
+  jobLevels: JobLevel[]
   events: GameEvent[]
   taskChecks: TaskCheck[]
   parties: Party[]
@@ -20,9 +23,11 @@ export interface BackupFile {
 }
 
 export async function exportAll(): Promise<BackupFile> {
-  const [kokoro, jobs, events, taskChecks, parties] = await Promise.all([
+  const [kokoro, characters, jobs, jobLevels, events, taskChecks, parties] = await Promise.all([
     db.kokoro.toArray(),
+    db.characters.toArray(),
     db.jobs.toArray(),
+    db.jobLevels.toArray(),
     db.events.toArray(),
     db.taskChecks.toArray(),
     db.parties.toArray(),
@@ -31,10 +36,13 @@ export async function exportAll(): Promise<BackupFile> {
     app: BACKUP_APP,
     version: BACKUP_VERSION,
     exportedAt: new Date().toISOString(),
-    data: { kokoro, jobs, events, taskChecks, parties },
+    data: { kokoro, characters, jobs, jobLevels, events, taskChecks, parties },
   }
 }
 
+const COMMON_KEYS = ['kokoro', 'jobs', 'events', 'taskChecks', 'parties'] as const
+
+/** 読み込み＋古い形式（v1）の変換 */
 export function parseBackup(json: string): BackupFile {
   let obj: unknown
   try {
@@ -46,22 +54,29 @@ export function parseBackup(json: string): BackupFile {
   if (f?.app !== BACKUP_APP) throw new Error('このアプリのバックアップファイルではありません')
   if (typeof f.version !== 'number' || f.version > BACKUP_VERSION)
     throw new Error('新しいバージョンのバックアップです。アプリを更新してください')
-  const d = f.data
-  const keys: (keyof BackupData)[] = ['kokoro', 'jobs', 'events', 'taskChecks', 'parties']
-  if (!d || keys.some((k) => !Array.isArray(d[k]))) throw new Error('バックアップの中身が壊れています')
+  const d = f.data as Partial<BackupData> | undefined
+  if (!d || COMMON_KEYS.some((k) => !Array.isArray(d[k]))) throw new Error('バックアップの中身が壊れています')
+  if (f.version === 1) {
+    const { jobs, characters, jobLevels } = migrateJobsV1(d.jobs as unknown as JobV1[])
+    return { ...(f as BackupFile), version: BACKUP_VERSION, data: { ...(d as BackupData), jobs, characters, jobLevels } }
+  }
+  if (!Array.isArray(d.characters) || !Array.isArray(d.jobLevels)) throw new Error('バックアップの中身が壊れています')
   return f as BackupFile
 }
 
 /** 現在のデータをすべて置き換えて復元 */
 export async function importAll(file: BackupFile): Promise<void> {
-  const { kokoro, jobs, events, taskChecks, parties } = file.data
-  await db.transaction('rw', [db.kokoro, db.jobs, db.events, db.taskChecks, db.parties], async () => {
-    await Promise.all([db.kokoro.clear(), db.jobs.clear(), db.events.clear(), db.taskChecks.clear(), db.parties.clear()])
-    await db.kokoro.bulkAdd(kokoro)
-    await db.jobs.bulkAdd(jobs)
-    await db.events.bulkAdd(events)
-    await db.taskChecks.bulkAdd(taskChecks)
-    await db.parties.bulkAdd(parties)
+  const d = file.data
+  const tables = [db.kokoro, db.characters, db.jobs, db.jobLevels, db.events, db.taskChecks, db.parties]
+  await db.transaction('rw', tables, async () => {
+    await Promise.all(tables.map((t) => t.clear()))
+    await db.kokoro.bulkAdd(d.kokoro)
+    await db.characters.bulkAdd(d.characters)
+    await db.jobs.bulkAdd(d.jobs)
+    await db.jobLevels.bulkAdd(d.jobLevels)
+    await db.events.bulkAdd(d.events)
+    await db.taskChecks.bulkAdd(d.taskChecks)
+    await db.parties.bulkAdd(d.parties)
   })
 }
 

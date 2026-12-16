@@ -12,6 +12,8 @@ export function HomePage({ go }: { go: (tab: string) => void }) {
   const events = useLiveQuery(() => db.events.orderBy('endAt').toArray(), [])
   const kokoro = useKokoro()
   const jobs = useJobs()
+  const characters = useLiveQuery(() => db.characters.orderBy('order').toArray(), [])
+  const jobLevels = useLiveQuery(() => db.jobLevels.toArray(), [])
   const lastBackupAt = useLiveQuery(() => getMeta<number>('lastBackupAt'), [])
   const now = useNow()
   const active = (events ?? []).filter((e) => eventStatus(e.startAt, e.endAt, now) === 'active')
@@ -19,7 +21,11 @@ export function HomePage({ go }: { go: (tab: string) => void }) {
   const hasData = (kokoro?.length ?? 0) > 0 || (events?.length ?? 0) > 0
   const daysSinceBackup = lastBackupAt ? Math.floor((now.getTime() - lastBackupAt) / 86400_000) : null
   const needBackup = hasData && (daysSinceBackup === null || daysSinceBackup >= BACKUP_WARN_DAYS)
-  const behind = (jobs ?? []).filter((j) => j.targetLevel !== null && j.level < j.targetLevel)
+  const jobName = new Map((jobs ?? []).map((j) => [j.id, j.name]))
+  const charOrder = new Map((characters ?? []).map((c) => [c.id, c]))
+  const behind = (jobLevels ?? [])
+    .filter((l) => l.targetLevel !== null && l.level < l.targetLevel && jobName.has(l.jobId) && charOrder.has(l.characterId))
+    .sort((a, b) => charOrder.get(a.characterId)!.order - charOrder.get(b.characterId)!.order)
   const [, m, d] = gameDate(now).split('-')
 
   return (
@@ -64,12 +70,14 @@ export function HomePage({ go }: { go: (tab: string) => void }) {
       </div>
       {behind.length > 0 && (
         <ul className="list compact">
-          {behind.slice(0, 5).map((j) => (
-            <li key={j.id} className="item" onClick={() => go('jobs')}>
-              <div className="item-main">{j.name}</div>
+          {behind.slice(0, 5).map((l) => (
+            <li key={`${l.characterId}|${l.jobId}`} className="item" onClick={() => go('jobs')}>
+              <div className="item-main">
+                {jobName.get(l.jobId)} <span className="muted small">{charOrder.get(l.characterId)?.name}</span>
+              </div>
               <span className="lv">
-                Lv{j.level}
-                <small>/{j.targetLevel}</small>
+                Lv{l.level}
+                <small>/{l.targetLevel}</small>
               </span>
             </li>
           ))}

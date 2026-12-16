@@ -167,3 +167,11 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
 .ok { color: var(--ok); font-size: 0.9rem; }
 .hint { font-size: 0.85rem; color: var(--muted); }
 code { background: var(--line); padding: 1px 4px; border-radius: 4px; font-size: 0.85em; }
+
+/* character tabs */
+.char-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
+.char-tab { border: none; background: none; border-radius: 8px; padding: 8px 2px; font-size: 0.85rem; font-weight: 600; color: var(--muted); cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-height: 38px; }
+.char-tab.on { background: var(--accent); color: #fff; }
+.form-section { font-size: 0.9rem; margin: 4px 0 10px; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
+.form-section ~ .form-section { margin-top: 18px; }
+.member-char { font-weight: 700; font-size: 0.9rem; margin-bottom: 6px; }

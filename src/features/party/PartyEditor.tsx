@@ -1,12 +1,15 @@
 import { useMemo, useState } from 'react'
 import { db } from '../../db/db'
-import { useJobs, useKokoro } from '../../db/hooks'
+import { useCharacters, useJobLevels, useJobs, useKokoro } from '../../db/hooks'
+import { fitSlots } from '../../db/migrate'
 import type { Party } from '../../db/types'
 import { ColorDots, Field } from '../../components/ui'
 import { costOver, findOveruse, isColorMatch, memberCost } from '../../lib/partyRules'
 import { KokoroPicker } from './KokoroPicker'
 
 export function PartyEditor({ initial, onDone }: { initial: Party; onDone: () => void }) {
+  const characters = useCharacters() ?? []
+  const levels = useJobLevels()
   const jobsQ = useJobs()
   const kokoroQ = useKokoro()
   const jobs = useMemo(() => jobsQ ?? [], [jobsQ])
@@ -56,22 +59,31 @@ export function PartyEditor({ initial, onDone }: { initial: Party; onDone: () =>
       )}
       {p.members.map((m, i) => {
         const job = m.jobId ? jobMap.get(m.jobId) : undefined
+        const ch = characters[i]
+        const limit = ch && job ? levels.get(ch.id, job.id).costLimit : null
         const cost = memberCost(m.kokoroIds, kokoroMap)
-        const over = costOver(job, cost)
+        const over = costOver(limit, cost)
         return (
           <div key={i} className="card">
+            <div className="member-char">{ch?.name ?? `キャラ${i + 1}`}</div>
             <div className="member-head">
-              <select value={m.jobId ?? ''} onChange={(e) => setMember(i, { jobId: e.target.value || null })}>
+              <select
+                value={m.jobId ?? ''}
+                onChange={(e) => {
+                  const next = e.target.value ? jobMap.get(e.target.value) : undefined
+                  setMember(i, { jobId: next?.id ?? null, kokoroIds: next ? fitSlots(m.kokoroIds, next.tier, null) : m.kokoroIds })
+                }}
+              >
                 <option value="">職業を選択</option>
                 {jobs.map((j) => (
                   <option key={j.id} value={j.id}>
-                    {j.name}（Lv{j.level}）
+                    {j.name}（Lv{ch ? levels.get(ch.id, j.id).level : 1}）
                   </option>
                 ))}
               </select>
               <span className={`cost-total ${over ? 'danger' : ''}`}>
                 コスト {cost}
-                {job?.costLimit ? ` / ${job.costLimit}` : ''}
+                {limit ? ` / ${limit}` : ''}
               </span>
             </div>
             <div className="slots">

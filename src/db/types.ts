@@ -20,18 +20,34 @@ export interface Kokoro {
   updatedAt: number
 }
 
+/** 基本職はスロット3つ、上級職・特級職は4つ */
+export const slotCount = (tier: Tier): number => (tier === '基本' ? 3 : 4)
+
+export interface Character {
+  id: string
+  name: string
+  order: number
+}
+
+/** 職業の共通情報（全キャラ共通） */
 export interface Job {
   id: string
   name: string
   tier: Tier
-  level: number
-  targetLevel: number | null
-  /** こころスロット4つの色。未設定は null */
+  /** こころスロットの色（基本職3つ・上級/特級職4つ）。未設定は null */
   slotColors: (Color | null)[]
-  /** こころの最大コスト（任意） */
-  costLimit: number | null
   memo: string
   order: number
+}
+
+/** キャラごとの職業レベル（行がなければ Lv1 扱い） */
+export interface JobLevel {
+  characterId: string
+  jobId: string
+  level: number
+  targetLevel: number | null
+  /** こころの最大コスト（任意） */
+  costLimit: number | null
 }
 
 export interface EventTask {
@@ -58,6 +74,7 @@ export interface TaskCheck {
   date: string
 }
 
+/** members[i] はキャラ i（order 順）に対応 */
 export interface PartyMember {
   jobId: string | null
   kokoroIds: (string | null)[]

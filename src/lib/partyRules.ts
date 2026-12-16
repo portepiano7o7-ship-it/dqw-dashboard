@@ -1,4 +1,4 @@
-import type { Color, Job, Kokoro, Party } from '../db/types'
+import type { Color, Kokoro, Party } from '../db/types'
 
 /** スロット色とこころの色が一致するか（虹スロット・虹こころは常に一致） */
 export function isColorMatch(slot: Color | null, colors: Color[]): boolean {
@@ -55,6 +55,6 @@ export function candidates(kokoro: Kokoro[], f: CandidateFilter): Kokoro[] {
     })
 }
 
-export function costOver(job: Job | undefined, cost: number): boolean {
-  return !!job?.costLimit && cost > job.costLimit
+export function costOver(costLimit: number | null | undefined, cost: number): boolean {
+  return !!costLimit && cost > costLimit
 }

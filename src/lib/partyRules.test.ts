@@ -24,8 +24,8 @@ describe('findOveruse / memberCost', () => {
   })
   it('コスト合計とコスト上限', () => {
     expect(memberCost(['a', 'b', null, 'zz'], map)).toBe(70)
-    expect(costOver({ costLimit: 60 } as never, 70)).toBe(true)
-    expect(costOver({ costLimit: null } as never, 999)).toBe(false)
+    expect(costOver(60, 70)).toBe(true)
+    expect(costOver(null, 999)).toBe(false)
   })
 })
 
