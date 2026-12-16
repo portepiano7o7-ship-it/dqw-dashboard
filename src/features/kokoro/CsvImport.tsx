@@ -40,7 +40,7 @@ export function CsvImport({ onClose }: { onClose: () => void }) {
       <p className="hint">
         1行に1つ: <code>名前,グレード,色,コスト,所持数,タグ,メモ</code>
         <br />
-        2色は「黄/紫」、タグは「;」区切り。所持数以降は省略可。同じ名前+グレードは上書きされます。スプレッドシートからのコピー（タブ区切り）もOK。
+        グレードは S覚醒/S/A/B/C/D、色は 黄/赤/青/紫/緑/黒/白/虹（2色は「黄/紫」）、タグは「;」区切り。所持数以降は省略可。同じ名前+グレードは上書きされます。スプレッドシートからのコピー（タブ区切り）もOK。
       </p>
       <textarea rows={10} value={text} onChange={(e) => setText(e.target.value)} placeholder={SAMPLE} />
       {result && result.errors.length > 0 && (

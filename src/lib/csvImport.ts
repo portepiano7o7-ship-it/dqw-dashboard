@@ -60,8 +60,9 @@ export function parseKokoroCsv(text: string): ParseResult {
     const lineNo = idx + 1
     const [name, gradeRaw = '', colorRaw = '', costRaw = '', countRaw = '', tagsRaw = '', memo = ''] = cols
     if (!name) return errors.push(`${lineNo}行目: 名前がありません`)
-    const grade = toHalfWidth(gradeRaw).toUpperCase() as Grade
-    if (!GRADES.includes(grade)) return errors.push(`${lineNo}行目: グレード「${gradeRaw}」が不正です（S/A/B/C/D）`)
+    const g = toHalfWidth(gradeRaw).toUpperCase().replace(/\s/g, '')
+    const grade = (g === '覚醒' || g === 'S+' ? 'S覚醒' : g) as Grade
+    if (!GRADES.includes(grade)) return errors.push(`${lineNo}行目: グレード「${gradeRaw}」が不正です（${GRADES.join('/')}）`)
     const colors = colorRaw.split(/[/／・]/).map((s) => s.trim()).filter(Boolean) as Color[]
     if (colors.length === 0 || colors.length > 2 || colors.some((c) => !COLORS.includes(c)))
       return errors.push(`${lineNo}行目: 色「${colorRaw}」が不正です（${COLORS.join('/')}、2色は「黄/紫」）`)

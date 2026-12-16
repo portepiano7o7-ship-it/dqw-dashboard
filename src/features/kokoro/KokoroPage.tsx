@@ -1,12 +1,11 @@
 import { useMemo, useState } from 'react'
 import { db } from '../../db/db'
 import { useAllTags, useKokoro } from '../../db/hooks'
-import { COLORS, GRADES, type Color, type Grade, type Kokoro } from '../../db/types'
+import { COLORS, GRADES, gradeRank, type Color, type Grade, type Kokoro } from '../../db/types'
 import { ColorDots, Empty } from '../../components/ui'
 import { KokoroForm } from './KokoroForm'
 import { CsvImport } from './CsvImport'
 
-const GRADE_ORDER: Record<Grade, number> = { S: 0, A: 1, B: 2, C: 3, D: 4 }
 
 export function KokoroPage() {
   const all = useKokoro()
@@ -25,7 +24,7 @@ export function KokoroPage() {
       .filter((k) => !grade || k.grade === grade)
       .filter((k) => !tag || k.tags.includes(tag))
       .filter((k) => !query || k.name.includes(query) || k.tags.some((t) => t.includes(query)) || k.memo.includes(query))
-      .sort((a, b) => a.name.localeCompare(b.name, 'ja') || GRADE_ORDER[a.grade] - GRADE_ORDER[b.grade])
+      .sort((a, b) => a.name.localeCompare(b.name, 'ja') || gradeRank(a.grade) - gradeRank(b.grade))
   }, [all, q, color, grade, tag])
 
   const bumpGrade = async (k: Kokoro) => {
@@ -94,7 +93,7 @@ export function KokoroPage() {
               {k.tags.length > 0 && <div className="item-sub">{k.tags.join(' / ')}</div>}
             </div>
             <span className="cost">{k.cost}</span>
-            {k.grade !== 'S' && (
+            {k.grade !== GRADES[0] && (
               <button
                 type="button"
                 className="mini-btn"

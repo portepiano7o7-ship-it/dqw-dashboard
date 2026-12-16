@@ -60,8 +60,8 @@ export function HomePage({ go }: { go: (tab: string) => void }) {
           <span className="stat-label">こころ（種）</span>
         </button>
         <button type="button" className="stat" onClick={() => go('kokoro')}>
-          <span className="stat-num">{kokoro?.filter((k) => k.grade === 'S').length ?? 0}</span>
-          <span className="stat-label">Sこころ</span>
+          <span className="stat-num">{kokoro?.filter((k) => k.grade === 'S' || k.grade === 'S覚醒').length ?? 0}</span>
+          <span className="stat-label">S以上のこころ</span>
         </button>
         <button type="button" className="stat" onClick={() => go('jobs')}>
           <span className="stat-num">{behind.length}</span>

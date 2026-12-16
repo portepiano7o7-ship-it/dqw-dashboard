@@ -1,8 +1,14 @@
-export const COLORS = ['黄', '赤', '青', '紫', '緑', '虹'] as const
+/** こころの色 */
+export const COLORS = ['黄', '赤', '青', '紫', '緑', '黒', '白', '虹'] as const
 export type Color = (typeof COLORS)[number]
 
-export const GRADES = ['S', 'A', 'B', 'C', 'D'] as const
+/** 基本職でも選べる単色スロット（黒・白は混合色スロットでのみ登場） */
+export const BASIC_SLOT_COLORS = ['黄', '赤', '青', '紫', '緑', '虹'] as const
+
+/** 上位から順。S覚醒はSより上 */
+export const GRADES = ['S覚醒', 'S', 'A', 'B', 'C', 'D'] as const
 export type Grade = (typeof GRADES)[number]
+export const gradeRank = (g: Grade): number => GRADES.indexOf(g)
 
 export const TIERS = ['基本', '上級', '特級'] as const
 export type Tier = (typeof TIERS)[number]
@@ -24,14 +30,13 @@ export interface Kokoro {
 export const MIXED_SLOT_COLORS = [
   '赤/黄', '紫/緑', '赤/青', '黄/紫', '黄/緑', '青/緑', '黄/青', '青/紫', '赤/紫', '赤/黒', '赤/白', '青/白', '黄/黒',
 ] as const
-export type SlotColor = Color | (typeof MIXED_SLOT_COLORS)[number]
+export type SlotColor = (typeof BASIC_SLOT_COLORS)[number] | (typeof MIXED_SLOT_COLORS)[number]
 
-/** スロット色の構成色（黒・白は特殊色） */
-export type ColorPart = Color | '黒' | '白'
-export const slotParts = (c: SlotColor): ColorPart[] => c.split('/') as ColorPart[]
+/** スロット色の構成色（例: '赤/黒' → ['赤', '黒']） */
+export const slotParts = (c: SlotColor | Color): Color[] => c.split('/') as Color[]
 
 /** 職業区分で選べるスロット色（基本職は単色と虹のみ） */
-export const slotColorOptions = (tier: Tier): readonly SlotColor[] => (tier === '基本' ? COLORS : [...COLORS, ...MIXED_SLOT_COLORS])
+export const slotColorOptions = (tier: Tier): readonly SlotColor[] => (tier === '基本' ? BASIC_SLOT_COLORS : [...BASIC_SLOT_COLORS, ...MIXED_SLOT_COLORS])
 
 /** 基本職はスロット3つ、上級職・特級職は4つ */
 export const slotCount = (tier: Tier): number => (tier === '基本' ? 3 : 4)

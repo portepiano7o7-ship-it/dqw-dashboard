@@ -1,4 +1,4 @@
-import { slotParts, type Color, type Kokoro, type Party, type SlotColor } from '../db/types'
+import { gradeRank, slotParts, type Color, type Kokoro, type Party, type SlotColor } from '../db/types'
 
 /**
  * スロット色とこころの色が一致するか
@@ -8,7 +8,7 @@ import { slotParts, type Color, type Kokoro, type Party, type SlotColor } from '
 export function isColorMatch(slot: SlotColor | null, colors: Color[]): boolean {
   if (slot === null) return false
   if (slot === '虹' || colors.includes('虹')) return true
-  return slotParts(slot).some((p) => (colors as string[]).includes(p))
+  return slotParts(slot).some((p) => colors.includes(p))
 }
 
 export function memberCost(kokoroIds: (string | null)[], kokoroMap: Map<string, Kokoro>): number {
@@ -42,7 +42,6 @@ export interface CandidateFilter {
   query: string
 }
 
-const GRADE_ORDER = { S: 0, A: 1, B: 2, C: 3, D: 4 } as const
 
 /** スロットに入れる候補こころ（色一致→グレード順） */
 export function candidates(kokoro: Kokoro[], f: CandidateFilter): Kokoro[] {
@@ -55,7 +54,7 @@ export function candidates(kokoro: Kokoro[], f: CandidateFilter): Kokoro[] {
     .sort((a, b) => {
       const ma = isColorMatch(f.slotColor, a.colors) ? 0 : 1
       const mb = isColorMatch(f.slotColor, b.colors) ? 0 : 1
-      return ma - mb || GRADE_ORDER[a.grade] - GRADE_ORDER[b.grade] || b.cost - a.cost
+      return ma - mb || gradeRank(a.grade) - gradeRank(b.grade) || b.cost - a.cost
     })
 }
 

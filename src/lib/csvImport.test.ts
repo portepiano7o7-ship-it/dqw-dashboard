@@ -16,6 +16,11 @@ describe('parseKokoroCsv', () => {
       { name: 'スライム', grade: 'B', colors: ['青'], cost: 10, count: 1, tags: ['回復', 'スライム系'], memo: 'メモ' },
     ])
   })
+  it('S覚醒・黒白', () => {
+    const r = parseKokoroCsv('A,S覚醒,黒,10\nB,覚醒,白/赤,10\nC,s覚醒,黄,10')
+    expect(r.errors).toEqual([])
+    expect(r.rows.map((x) => [x.grade, x.colors])).toEqual([['S覚醒', ['黒']], ['S覚醒', ['白', '赤']], ['S覚醒', ['黄']]])
+  })
   it('不正な行はエラーにして他は読む', () => {
     const r = parseKokoroCsv('A,X,黄,10\nB,S,橙,10\nC,S,黄,\nD,S,赤,20')
     expect(r.rows.map((x) => x.name)).toEqual(['D'])
