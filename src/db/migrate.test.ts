@@ -35,8 +35,39 @@ describe('v1→v2 移行', () => {
       data: { kokoro: [], jobs: [v1Job('戦士', '基本')], events: [], taskChecks: [], parties: [] },
     })
     const b = parseBackup(json)
-    expect(b.version).toBe(2)
+    expect(b.version).toBe(3)
+    expect(b.data.equipment).toEqual([])
     expect(b.data.characters).toHaveLength(4)
     expect(b.data.jobs[0].slotColors).toHaveLength(3)
+  })
+})
+
+const oldParty = { id: 'p1', name: '編成', members: [{ jobId: null, kokoroIds: ['k', null, null, null] }], memo: '', updatedAt: 1 }
+
+describe('v2→v3 移行（装備）', () => {
+  it('既存DBの編成に空の装備枠を足す', async () => {
+    const name = 'migrate-test-v3'
+    const old = new Dexie(name)
+    old.version(2).stores({ kokoro: 'id, name, grade, *tags', jobs: 'id, order', events: 'id, endAt', taskChecks: '[eventId+taskId+date], eventId', parties: 'id', meta: 'key', characters: 'id, order', jobLevels: '[characterId+jobId], characterId, jobId' })
+    await old.table('parties').add(oldParty)
+    old.close()
+
+    const db = new DqwDB(name)
+    await db.open()
+    const [p] = await db.parties.toArray()
+    expect(p.members[0].kokoroIds).toEqual(['k', null, null, null])
+    expect(p.members[0].equipIds).toEqual([null, null, null, null, null, null, null])
+    expect(await db.equipment.count()).toBe(0)
+    db.close()
+  })
+
+  it('v2バックアップも読み込める', () => {
+    const json = JSON.stringify({
+      app: 'dqw-dashboard', version: 2, exportedAt: '2026-12-16T00:00:00Z',
+      data: { kokoro: [], characters: [], jobs: [], jobLevels: [], events: [], taskChecks: [], parties: [oldParty] },
+    })
+    const b = parseBackup(json)
+    expect(b.data.equipment).toEqual([])
+    expect(b.data.parties[0].members[0].equipIds).toHaveLength(7)
   })
 })

@@ -1,10 +1,11 @@
 import Dexie, { type EntityTable, type Table } from 'dexie'
-import type { Character, GameEvent, Job, JobLevel, Kokoro, Meta, Party, TaskCheck } from './types'
+import type { Character, Equipment, GameEvent, Job, JobLevel, Kokoro, Meta, Party, TaskCheck } from './types'
 import { presetCharacters, presetJobs } from './seed'
-import { migrateJobsV1, type JobV1 } from './migrate'
+import { migrateJobsV1, withEquipSlots, type JobV1 } from './migrate'
 
 export class DqwDB extends Dexie {
   kokoro!: EntityTable<Kokoro, 'id'>
+  equipment!: EntityTable<Equipment, 'id'>
   characters!: EntityTable<Character, 'id'>
   jobs!: EntityTable<Job, 'id'>
   jobLevels!: Table<JobLevel, [string, string]>
@@ -36,6 +37,14 @@ export class DqwDB extends Dexie {
         await tx.table('jobs').bulkAdd(jobs)
         await tx.table('characters').bulkAdd(characters)
         await tx.table('jobLevels').bulkAdd(jobLevels)
+      })
+    // v3: 装備の一覧と編成の装備枠
+    this.version(3)
+      .stores({ equipment: 'id, name, part' })
+      .upgrade(async (tx) => {
+        await tx.table('parties').toCollection().modify((p: Party) => {
+          Object.assign(p, withEquipSlots(p))
+        })
       })
     this.on('populate', (tx) => {
       tx.table('jobs').bulkAdd(presetJobs())

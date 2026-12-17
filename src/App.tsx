@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { HomePage } from './features/home/HomePage'
 import { KokoroPage } from './features/kokoro/KokoroPage'
+import { EquipmentPage } from './features/equipment/EquipmentPage'
 import { JobsPage } from './features/jobs/JobsPage'
 import { EventsPage } from './features/events/EventsPage'
 import { PartyPage } from './features/party/PartyPage'
@@ -9,6 +10,7 @@ import { SettingsPage } from './features/settings/SettingsPage'
 const TABS = [
   { id: 'home', label: 'ホーム', icon: '🏠' },
   { id: 'kokoro', label: 'こころ', icon: '💠' },
+  { id: 'equip', label: '装備', icon: '🛡️' },
   { id: 'jobs', label: '職業', icon: '⚔️' },
   { id: 'events', label: 'イベント', icon: '📅' },
   { id: 'party', label: '編成', icon: '👥' },
@@ -38,6 +40,7 @@ export default function App() {
       <main>
         {tab === 'home' && <HomePage go={go} />}
         {tab === 'kokoro' && <KokoroPage />}
+        {tab === 'equip' && <EquipmentPage />}
         {tab === 'jobs' && <JobsPage />}
         {tab === 'events' && <EventsPage />}
         {tab === 'party' && <PartyPage />}

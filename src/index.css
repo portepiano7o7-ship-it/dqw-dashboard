@@ -177,3 +177,11 @@ code { background: var(--line); padding: 1px 4px; border-radius: 4px; font-size:
 .form-section ~ .form-section { margin-top: 18px; }
 .member-char { font-weight: 700; font-size: 0.9rem; margin-bottom: 6px; }
 .seg-btn .dot { flex-shrink: 0; }
+
+/* 装備 */
+.part-badge { flex: none; min-width: 4.2em; text-align: center; font-size: 0.72rem; font-weight: 700; padding: 3px 6px; border-radius: 6px; background: var(--bg); border: 1px solid var(--line); color: var(--muted); }
+.equip-stat { flex: none; text-align: right; white-space: nowrap; }
+.lb-max { color: var(--accent); font-weight: 700; }
+.equip-toggle { width: 100%; margin-top: 8px; }
+.equip-slots { margin-top: 6px; }
+.equip-slot-label { flex: none; width: 3.6em; font-size: 0.72rem; font-weight: 700; color: var(--muted); }

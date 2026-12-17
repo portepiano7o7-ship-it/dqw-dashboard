@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { db } from '../../db/db'
 import { useJobs } from '../../db/hooks'
-import type { Party } from '../../db/types'
+import { EQUIP_SLOTS, type Party } from '../../db/types'
 import { Empty } from '../../components/ui'
 import { newId } from '../../lib/id'
 import { PartyEditor } from './PartyEditor'
@@ -10,7 +10,7 @@ import { PartyEditor } from './PartyEditor'
 const emptyParty = (): Party => ({
   id: newId(),
   name: '',
-  members: Array.from({ length: 4 }, () => ({ jobId: null, kokoroIds: [null, null, null, null] })),
+  members: Array.from({ length: 4 }, () => ({ jobId: null, kokoroIds: [null, null, null, null], equipIds: EQUIP_SLOTS.map(() => null) })),
   memo: '',
   updatedAt: 0,
 })

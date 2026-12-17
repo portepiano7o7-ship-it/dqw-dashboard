@@ -1,9 +1,13 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, defaultLevel } from './db'
-import type { JobLevel, Kokoro } from './types'
+import type { Equipment, JobLevel, Kokoro } from './types'
 
 export function useKokoro(): Kokoro[] | undefined {
   return useLiveQuery(() => db.kokoro.toArray(), [])
+}
+
+export function useEquipment(): Equipment[] | undefined {
+  return useLiveQuery(() => db.equipment.toArray(), [])
 }
 
 export function useJobs() {

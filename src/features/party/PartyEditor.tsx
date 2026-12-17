@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react'
 import { db } from '../../db/db'
-import { useCharacters, useJobLevels, useJobs, useKokoro } from '../../db/hooks'
+import { useCharacters, useEquipment, useJobLevels, useJobs, useKokoro } from '../../db/hooks'
 import { fitSlots } from '../../db/migrate'
-import type { Party } from '../../db/types'
+import { EQUIP_SLOTS, type Party } from '../../db/types'
 import { ColorDots, Field } from '../../components/ui'
-import { costOver, findOveruse, isColorMatch, memberCost } from '../../lib/partyRules'
+import { costOver, findEquipOveruse, findOveruse, isColorMatch, limitBreakLabel, memberCost } from '../../lib/partyRules'
 import { KokoroPicker } from './KokoroPicker'
+import { EquipPicker } from './EquipPicker'
 
 export function PartyEditor({ initial, onDone }: { initial: Party; onDone: () => void }) {
   const characters = useCharacters() ?? []
@@ -14,14 +15,19 @@ export function PartyEditor({ initial, onDone }: { initial: Party; onDone: () =>
   const kokoroQ = useKokoro()
   const jobs = useMemo(() => jobsQ ?? [], [jobsQ])
   const kokoro = useMemo(() => kokoroQ ?? [], [kokoroQ])
+  const equipQ = useEquipment()
+  const equipMap = useMemo(() => new Map((equipQ ?? []).map((e) => [e.id, e])), [equipQ])
+  const [pickingEquip, setPickingEquip] = useState<{ m: number; s: number } | null>(null)
+  const [openEquip, setOpenEquip] = useState<Set<number>>(() => new Set())
   const [p, setP] = useState<Party>(initial)
   const [picking, setPicking] = useState<{ m: number; s: number } | null>(null)
   const kokoroMap = useMemo(() => new Map(kokoro.map((k) => [k.id, k])), [kokoro])
   const jobMap = useMemo(() => new Map(jobs.map((j) => [j.id, j])), [jobs])
   const overuse = findOveruse(p, kokoroMap)
+  const equipOveruse = findEquipOveruse(p, equipMap)
   const usedCount = useMemo(() => {
     const m = new Map<string, number>()
-    p.members.forEach((mem) => mem.kokoroIds.forEach((id) => id && m.set(id, (m.get(id) ?? 0) + 1)))
+    p.members.forEach((mem) => [...mem.kokoroIds, ...mem.equipIds].forEach((id) => id && m.set(id, (m.get(id) ?? 0) + 1)))
     return m
   }, [p])
 
@@ -54,7 +60,13 @@ export function PartyEditor({ initial, onDone }: { initial: Party; onDone: () =>
       {overuse.length > 0 && (
         <div className="banner">
           ⚠ 所持数オーバー:{' '}
-          {overuse.map((o) => `${kokoroMap.get(o.kokoroId)?.name ?? '?'}（${o.used}/${o.owned}）`).join('、')}
+          {overuse.map((o) => `${kokoroMap.get(o.id)?.name ?? '?'}（${o.used}/${o.owned}）`).join('、')}
+        </div>
+      )}
+      {equipOveruse.length > 0 && (
+        <div className="banner">
+          ⚠ 装備の数オーバー:{' '}
+          {equipOveruse.map((o) => `${equipMap.get(o.id)?.name ?? '?'}（${o.used}/${o.owned}）`).join('、')}
         </div>
       )}
       {p.members.map((m, i) => {
@@ -91,7 +103,7 @@ export function PartyEditor({ initial, onDone }: { initial: Party; onDone: () =>
                 const k = id ? kokoroMap.get(id) : undefined
                 const slotColor = job?.slotColors[s] ?? null
                 const match = k && isColorMatch(slotColor, k.colors)
-                const isOver = k && overuse.some((o) => o.kokoroId === k.id)
+                const isOver = k && overuse.some((o) => o.id === k.id)
                 return (
                   <button type="button" key={s} className={`slot ${isOver ? 'slot-over' : ''}`} onClick={() => setPicking({ m: i, s })} disabled={!job}>
                     <ColorDots colors={[slotColor]} />
@@ -111,6 +123,47 @@ export function PartyEditor({ initial, onDone }: { initial: Party; onDone: () =>
               })}
             </div>
             {job && job.slotColors.some((c) => c === null) && <p className="item-sub warn">この職業のスロット色が未設定です（職業タブで設定）</p>}
+            {(() => {
+              const open = openEquip.has(i)
+              const filled = m.equipIds.filter(Boolean).length
+              const weapon = m.equipIds[0] ? equipMap.get(m.equipIds[0]) : undefined
+              return (
+                <>
+                  <button
+                    type="button"
+                    className="btn equip-toggle"
+                    onClick={() => setOpenEquip((s) => { const n = new Set(s); if (open) n.delete(i); else n.add(i); return n })}
+                  >
+                    {open ? '▾' : '▸'} 装備 {filled}/{EQUIP_SLOTS.length}
+                    {!open && weapon ? `（${weapon.name}）` : ''}
+                  </button>
+                  {open && (
+                    <div className="slots equip-slots">
+                      {EQUIP_SLOTS.map((slot, s) => {
+                        const id = m.equipIds[s]
+                        const e = id ? equipMap.get(id) : undefined
+                        const isOver = e && equipOveruse.some((o) => o.id === e.id)
+                        return (
+                          <button type="button" key={s} className={`slot ${isOver ? 'slot-over' : ''}`} onClick={() => setPickingEquip({ m: i, s })}>
+                            <span className="equip-slot-label">{slot.label}</span>
+                            {e ? (
+                              <span className="slot-body">
+                                <span className="slot-name">{e.name}</span>
+                                <span className="item-sub">
+                                  {limitBreakLabel(e.limitBreak)} ・ Lv{e.level}
+                                </span>
+                              </span>
+                            ) : (
+                              <span className="muted">＋</span>
+                            )}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  )}
+                </>
+              )
+            })()}
           </div>
         )
       })}
@@ -131,6 +184,19 @@ export function PartyEditor({ initial, onDone }: { initial: Party; onDone: () =>
             const mem = p.members[picking.m]
             setMember(picking.m, { kokoroIds: mem.kokoroIds.map((x, k) => (k === picking.s ? id : x)) })
             setPicking(null)
+          }}
+        />
+      )}
+      {pickingEquip && (
+        <EquipPicker
+          part={EQUIP_SLOTS[pickingEquip.s].part}
+          label={EQUIP_SLOTS[pickingEquip.s].label}
+          usedCount={usedCount}
+          onClose={() => setPickingEquip(null)}
+          onPick={(id) => {
+            const mem = p.members[pickingEquip.m]
+            setMember(pickingEquip.m, { equipIds: mem.equipIds.map((x, k) => (k === pickingEquip.s ? id : x)) })
+            setPickingEquip(null)
           }}
         />
       )}

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import App from './App'
 import { db, updateJobLevel } from './db/db'
@@ -16,7 +16,7 @@ describe('App smoke', () => {
     await flush()
     expect(screen.getByText('テストイベント')).toBeTruthy()
     expect(screen.getByText('周回')).toBeTruthy()
-    for (const [tab, text] of [['こころ', 'キラーマシン'], ['職業', 'バトルマスター'], ['イベント', 'カレンダーに追加'], ['編成', '＋新規'], ['設定', 'バックアップを書き出す']]) {
+    for (const [tab, text] of [['こころ', 'キラーマシン'], ['装備', '一括登録'], ['職業', 'バトルマスター'], ['イベント', 'カレンダーに追加'], ['編成', '＋新規'], ['設定', 'バックアップを書き出す']]) {
       fireEvent.click(screen.getAllByText(tab).at(-1)!)
       await flush()
       expect(screen.getAllByText(new RegExp(text)).length).toBeGreaterThan(0)
@@ -51,5 +51,38 @@ describe('App smoke', () => {
     fireEvent.change(screen.getAllByRole('combobox')[1], { target: { value: basic.id } })
     await flush()
     expect(screen.getAllByRole('combobox')[1].textContent).toContain(`${basic.name}（Lv1）`)
+  })
+
+  it('編成: 部位に合う装備だけ選べて、アクセは2枠', async () => {
+    await db.equipment.bulkAdd([
+      { id: 'w1', name: 'ロトのつるぎ', part: '武器', limitBreak: 4, level: 70, count: 1, memo: '', updatedAt: 1 },
+      { id: 'a1', name: 'ほしふるうでわ', part: 'アクセサリー', limitBreak: 0, level: 1, count: 1, memo: '', updatedAt: 1 },
+    ])
+    location.hash = 'party'
+    render(<App />)
+    await flush()
+    fireEvent.click(screen.getByText('＋新規'))
+    await flush()
+    fireEvent.click(screen.getAllByText(/装備 0\/7/)[0])
+    await flush()
+    expect(screen.getByText('アクセ1')).toBeTruthy()
+    expect(screen.getByText('アクセ2')).toBeTruthy()
+    fireEvent.click(screen.getByText('武器').closest('button')!)
+    await flush()
+    expect(screen.queryByText('ほしふるうでわ')).toBeNull()
+    fireEvent.click(screen.getByText('ロトのつるぎ'))
+    await flush()
+    expect(screen.getByText(/装備 1\/7/)).toBeTruthy()
+    expect(screen.getByText(/完凸 ・ Lv70/)).toBeTruthy()
+    // アクセ2枠に同じアクセを入れると数オーバー
+    fireEvent.click(screen.getByText('アクセ1').closest('button')!)
+    await flush()
+    fireEvent.click(screen.getByText('ほしふるうでわ'))
+    await flush()
+    fireEvent.click(screen.getByText('アクセ2').closest('button')!)
+    await flush()
+    fireEvent.click(within(screen.getByRole('dialog')).getByText('ほしふるうでわ'))
+    await flush()
+    expect(screen.getByText(/装備の数オーバー/)).toBeTruthy()
   })
 })

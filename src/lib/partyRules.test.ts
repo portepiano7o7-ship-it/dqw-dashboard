@@ -36,8 +36,8 @@ describe('isColorMatch', () => {
 describe('findOveruse / memberCost', () => {
   const map = new Map([k('a', { count: 1, cost: 40 }), k('b', { count: 2, cost: 30 })].map((x) => [x.id, x]))
   it('所持数を超える使用を検出', () => {
-    const party = { members: [{ jobId: null, kokoroIds: ['a', 'b', null, null] }, { jobId: null, kokoroIds: ['a', 'b', null, null] }] }
-    expect(findOveruse(party, map)).toEqual([{ kokoroId: 'a', used: 2, owned: 1 }])
+    const party = { members: [{ jobId: null, kokoroIds: ['a', 'b', null, null], equipIds: [] }, { jobId: null, kokoroIds: ['a', 'b', null, null], equipIds: [] }] }
+    expect(findOveruse(party, map)).toEqual([{ id: 'a', used: 2, owned: 1 }])
   })
   it('コスト合計とコスト上限', () => {
     expect(memberCost(['a', 'b', null, 'zz'], map)).toBe(70)

@@ -92,10 +92,42 @@ export interface TaskCheck {
   date: string
 }
 
+/** 装備の部位（アクセサリーは部位の区別なし） */
+export const EQUIP_PARTS = ['武器', '盾', '頭', 'よろい上', 'よろい下', 'アクセサリー'] as const
+export type EquipPart = (typeof EQUIP_PARTS)[number]
+export const equipPartRank = (p: EquipPart): number => EQUIP_PARTS.indexOf(p)
+
+/** 編成の装備枠（アクセサリーは2枠） */
+export const EQUIP_SLOTS: readonly { part: EquipPart; label: string }[] = [
+  { part: '武器', label: '武器' },
+  { part: '盾', label: '盾' },
+  { part: '頭', label: '頭' },
+  { part: 'よろい上', label: 'よろい上' },
+  { part: 'よろい下', label: 'よろい下' },
+  { part: 'アクセサリー', label: 'アクセ1' },
+  { part: 'アクセサリー', label: 'アクセ2' },
+]
+
+export const MAX_LIMIT_BREAK = 4
+
+export interface Equipment {
+  id: string
+  name: string
+  part: EquipPart
+  /** 凸数（0〜4、4が完凸） */
+  limitBreak: number
+  level: number
+  count: number
+  memo: string
+  updatedAt: number
+}
+
 /** members[i] はキャラ i（order 順）に対応 */
 export interface PartyMember {
   jobId: string | null
   kokoroIds: (string | null)[]
+  /** EQUIP_SLOTS の順（武器・盾・頭・よろい上・よろい下・アクセ1・アクセ2） */
+  equipIds: (string | null)[]
 }
 
 export interface Party {

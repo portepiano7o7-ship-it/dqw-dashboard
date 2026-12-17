@@ -16,7 +16,7 @@ export interface ParseResult {
 }
 
 /** 1行をカンマ/タブ区切りで分割（ダブルクォート対応） */
-function splitLine(line: string): string[] {
+export function splitLine(line: string): string[] {
   const sep = line.includes('\t') ? '\t' : ','
   const out: string[] = []
   let cur = ''
@@ -39,7 +39,7 @@ function splitLine(line: string): string[] {
   return out.map((s) => s.trim())
 }
 
-const toHalfWidth = (s: string) => s.replace(/[０-９Ａ-Ｚａ-ｚ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
+export const toHalfWidth = (s: string) => s.replace(/[０-９Ａ-Ｚａ-ｚ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
 
 /**
  * 形式: 名前,グレード,色,コスト,所持数,タグ,メモ

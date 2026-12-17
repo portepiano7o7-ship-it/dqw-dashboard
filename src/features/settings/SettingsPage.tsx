@@ -20,7 +20,7 @@ export function SettingsPage() {
       const backup = parseBackup(await file.text())
       const d = backup.data
       const when = new Date(backup.exportedAt).toLocaleString('ja-JP')
-      if (!confirm(`${when} のバックアップ（こころ${d.kokoro.length}件・イベント${d.events.length}件・編成${d.parties.length}件）で、今のデータをすべて置き換えます。よろしいですか？`))
+      if (!confirm(`${when} のバックアップ（こころ${d.kokoro.length}件・装備${d.equipment.length}件・イベント${d.events.length}件・編成${d.parties.length}件）で、今のデータをすべて置き換えます。よろしいですか？`))
         return
       await importAll(backup)
       setMsg('復元しました')

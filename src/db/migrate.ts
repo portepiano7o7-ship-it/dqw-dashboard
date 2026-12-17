@@ -1,4 +1,4 @@
-import { slotCount, type Character, type Job, type JobLevel, type Tier } from './types'
+import { EQUIP_SLOTS, slotCount, type Character, type Job, type JobLevel, type Party, type PartyMember, type Tier } from './types'
 import { presetCharacters } from './seed'
 
 /** v1 の職業（レベル等を職業に持っていた形式） */
@@ -34,4 +34,15 @@ export function migrateJobsV1(old: JobV1[]): { jobs: Job[]; characters: Characte
     .filter((j) => j.level > 1 || j.targetLevel !== null || j.costLimit !== null)
     .map((j) => ({ characterId: characters[0].id, jobId: j.id, level: j.level, targetLevel: j.targetLevel, costLimit: j.costLimit }))
   return { jobs, characters, jobLevels }
+}
+
+/** 装備枠のない古い編成（v2以前）に空の装備枠を足す */
+export function withEquipSlots(party: Party): Party {
+  return {
+    ...party,
+    members: party.members.map((m: Omit<PartyMember, 'equipIds'> & { equipIds?: (string | null)[] }) => ({
+      ...m,
+      equipIds: EQUIP_SLOTS.map((_, i) => m.equipIds?.[i] ?? null),
+    })),
+  }
 }
